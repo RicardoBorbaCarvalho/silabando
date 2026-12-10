@@ -244,7 +244,8 @@ function check(){
   speak("Muito bem! "+G.w.s.join(""),.8);
   nextBtn(()=>{G.i++;G.hint=0;G.i<G.q.length?round():end()},G.i+1>=G.q.length);
  }else{
-  G.err++;G.re++;$("slots").classList.add("shake");$("say").textContent="Quase! Vamos tentar de novo.";
+  G.err++;G.re++;logErro("Português","Juntar sílabas",{2:"Fácil",3:"Médio",4:"Difícil",0:"Misturado"}[G.lvl??0],wdisp(G.w),G.placed.map(p=>p.t).join("-"),G.w.s.join("-"));
+  $("slots").classList.add("shake");$("say").textContent="Quase! Vamos tentar de novo.";
   speak("Tente de novo");
   setTimeout(()=>{G.placed=[];G.locked=false;draw()},900);
  }
@@ -489,7 +490,7 @@ function fpick(b,o){
   speak("Muito bem! "+fsent(f),.8);
   nextBtn(()=>{H.i++;H.i<H.q.length?fround():fend()},H.i+1>=H.q.length);
  }else{
-  H.err++;H.re++;b.classList.add("bad");$("say").textContent="Quase! Tente outra palavra.";
+  H.err++;H.re++;logErro("Português","Complete a frase","",fsent(f,"___"),o,f[2]);b.classList.add("bad");$("say").textContent="Quase! Tente outra palavra.";
   $("gap").classList.add("shake");setTimeout(()=>$("gap").classList.remove("shake"),450);
   speak("Tente de novo");
  }
@@ -550,7 +551,7 @@ function cpick(b,s){
   speak("Muito bem! Você achou todas!",.85);
   nextBtn(()=>{C.r++;C.r<C.pool.length?cround():cend()},C.r+1>=C.pool.length);
  }else{
-  C.err++;C.re++;b.classList.add("no");setTimeout(()=>b.classList.remove("no"),450);
+  C.err++;C.re++;logErro("Português","Caça-sílabas",["Fácil","Médio","Difícil"][C.l],C.t,s,C.t);b.classList.add("no");setTimeout(()=>b.classList.remove("no"),450);
   $("say").textContent="Essa é "+s.toUpperCase()+". Procure "+C.t.toUpperCase()+"!";speak(s,.7);
  }
 }
@@ -617,7 +618,7 @@ function ppick(b,s){
   speak("Muito bem! "+w.s.join(""),.8);
   nextBtn(()=>{P.r++;P.r<P.pool.length?pround():pend()},P.r+1>=P.pool.length);
  }else{
-  P.err++;P.re++;b.classList.add("no");setTimeout(()=>b.classList.remove("no"),450);
+  P.err++;P.re++;logErro("Português","Caça-palavras",["Fácil","Médio","Difícil"][P.l],wdisp(w),s,w.s[P.pos]);b.classList.add("no");setTimeout(()=>b.classList.remove("no"),450);
   $("say").textContent="Essa é "+s.toUpperCase()+". Procure "+w.s[P.pos].toUpperCase()+"!";speak(s,.7);
  }
 }
@@ -695,7 +696,7 @@ function mpick(b,v){
   speak("Muito bem! "+q.win,.85);
   nextBtn(()=>{M.r++;M.r<M.n?mround():mend()},M.r+1>=M.n);
  }else{
-  M.err++;M.re++;b.classList.add("bad");$("say").textContent="Quase! Tente outro número.";speak("Tente de novo");
+  M.err++;M.re++;logErro("Matemática","Matemática: "+MJ[M.k].t,["Fácil","Médio","Difícil"][M.l],(q.q+" "+q.vis.replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim(),v,q.ans);b.classList.add("bad");$("say").textContent="Quase! Tente outro número.";speak("Tente de novo");
  }
 }
 function mend(){
@@ -764,7 +765,13 @@ function flushSync(){
 }
 window.addEventListener("online",flushSync);
 function logResult(jogo,nivel,acertos,erros,total,estrelas){
- queueEvent({tipo:"resultado",jogo,nivel,acertos,erros,total,estrelas});
+ const materia=jogo.startsWith("Matemática")?"Matemática":"Português";
+ queueEvent({tipo:"resultado",materia,jogo,nivel,acertos,erros,total,estrelas});
+}
+/* Histórico de erros para reforço: cada erro vira um registro
+   próprio na aba "Erros" da planilha. */
+function logErro(materia,jogo,nivel,item,resposta,correta){
+ queueEvent({tipo:"erro",materia,jogo,nivel,item,resposta,correta});
 }
 function login(){
  app.className="card";
