@@ -256,6 +256,7 @@ function burst(){
 }
 function end(){
  const st=stars(G.hits,G.q.length);
+ logResult("Juntar sílabas",{2:"Fácil",3:"Médio",4:"Difícil",0:"Misturado"}[G.lvl??0],G.hits,G.err,G.q.length,st);
  app.innerHTML=`<div class="big">🏆</div><h1>Parabéns!</h1>
  <div class="stars">${"⭐".repeat(st)}${"☆".repeat(3-st)}</div>
  <p class="mute">Você montou ${G.q.length} palavras.<br>Tentativas erradas: ${G.err}</p>
@@ -495,6 +496,7 @@ function fpick(b,o){
 }
 function fend(){
  const st=stars(H.hits,H.q.length);
+ logResult("Complete a frase","",H.hits,H.err,H.q.length,st);
  app.innerHTML=`<div class="big">🏆</div><h1>Parabéns!</h1><div class="stars">${"⭐".repeat(st)}${"☆".repeat(3-st)}</div>
  <p class="mute">Você completou ${H.q.length} frases.<br>Tentativas erradas: ${H.err}</p>
  <div class="menu"><button class="lv c1" id="again">Jogar de novo</button><button class="lv c3" id="home">Voltar ao início</button></div>`;
@@ -554,6 +556,7 @@ function cpick(b,s){
 }
 function cend(){
  const st=stars(C.hits||0,C.pool.length);
+ logResult("Caça-sílabas",["Fácil","Médio","Difícil"][C.l],C.hits||0,C.err,C.pool.length,st);
  app.innerHTML=`<div class="big">🏆</div><h1>Parabéns!</h1><div class="stars">${"⭐".repeat(st)}${"☆".repeat(3-st)}</div>
  <p class="mute">Você completou ${C.pool.length} caças.<br>Toques errados: ${C.err}</p>
  <div class="menu"><button class="lv c1" id="again">Jogar de novo</button><button class="lv c3" id="home">Escolher outro nível</button></div>`;
@@ -620,6 +623,7 @@ function ppick(b,s){
 }
 function pend(){
  const st=stars(P.hits||0,P.pool.length);
+ logResult("Caça-palavras",["Fácil","Médio","Difícil"][P.l],P.hits||0,P.err,P.pool.length,st);
  app.innerHTML=`<div class="big">🏆</div><h1>Parabéns!</h1><div class="stars">${"⭐".repeat(st)}${"☆".repeat(3-st)}</div>
  <p class="mute">Você montou ${P.pool.length} palavras.<br>Toques errados: ${P.err}</p>
  <div class="menu"><button class="lv c1" id="again">Jogar de novo</button><button class="lv c3" id="home">Escolher outro nível</button></div>`;
@@ -696,6 +700,7 @@ function mpick(b,v){
 }
 function mend(){
  const st=stars(M.hits||0,M.n);
+ logResult("Matemática: "+MJ[M.k].t,["Fácil","Médio","Difícil"][M.l],M.hits||0,M.err,M.n,st);
  app.innerHTML=`<div class="big">🏆</div><h1>Parabéns!</h1><div class="stars">${"⭐".repeat(st)}${"☆".repeat(3-st)}</div>
  <p class="mute">Você fez ${M.n} perguntas.<br>Tentativas erradas: ${M.err}</p>
  <div class="menu"><button class="lv c1" id="again">Jogar de novo</button><button class="lv c3" id="home">Escolher outro nível</button></div>`;
@@ -734,6 +739,33 @@ function hub(){app.className="card";
  $("g1").onclick=menu;$("g2").onclick=frase;$("g3").onclick=cacaMenu;$("g4").onclick=pMenu;$("hk").onclick=home;
 }
 let ALUNO="";
+/* ===== Comunicação com a planilha no Google Drive =====
+   O jogo envia os registros para este link (Apps Script publicado
+   na planilha). Sem internet, ficam guardados no aparelho e são
+   enviados quando a conexão voltar ou o jogo for aberto de novo. */
+const PLANILHA_URL="https://script.google.com/macros/s/AKfycbxS-sVGlpb6_kxIeuoM_7EjtGk6qpy1b8AuU2mFUpWBGOgOShOrxxPunWGyS6tAWpMlFQ/exec";
+let FILA=[];try{FILA=JSON.parse(localStorage.getItem("silabando-fila-sync-v1")||"[]")}catch(e){}
+let enviando=false;
+function saveFila(){try{localStorage.setItem("silabando-fila-sync-v1",JSON.stringify(FILA))}catch(e){}}
+function queueEvent(ev){
+ FILA.push(Object.assign({data:new Date().toISOString(),aluno:ALUNO},ev));
+ if(FILA.length>500)FILA=FILA.slice(-500);
+ saveFila();flushSync();
+}
+function flushSync(){
+ if(!PLANILHA_URL||!FILA.length||enviando)return;
+ enviando=true;const lote=FILA.slice();
+ fetch(PLANILHA_URL,{method:"POST",mode:"no-cors",
+  headers:{"Content-Type":"text/plain;charset=utf-8"},
+  body:JSON.stringify(lote)})
+ .then(()=>{FILA=FILA.slice(lote.length);saveFila()})
+ .catch(()=>{})
+ .finally(()=>{enviando=false;if(FILA.length)flushSync()});
+}
+window.addEventListener("online",flushSync);
+function logResult(jogo,nivel,acertos,erros,total,estrelas){
+ queueEvent({tipo:"resultado",jogo,nivel,acertos,erros,total,estrelas});
+}
 function login(){
  app.className="card";
  let salvo="";try{salvo=localStorage.getItem("silabando-aluno")||""}catch(e){}
@@ -746,7 +778,7 @@ function login(){
   const n=inp.value.trim().replace(/\s+/g," ");
   if(!n){$("aviso").textContent="Escreve o nome ou apelido para entrar 🙂";inp.focus();return}
   ALUNO=n;try{localStorage.setItem("silabando-aluno",n)}catch(e){}
-  home();
+  queueEvent({tipo:"acesso"});home();
  };
  $("entrar").onclick=entrar;
  inp.onkeydown=e=>{if(e.key==="Enter")entrar()};
