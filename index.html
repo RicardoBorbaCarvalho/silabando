@@ -171,7 +171,7 @@ function menu(){
 }
 function start(n){
  let pool=W.filter(w=>n===0||(n===4?w.s.length>=4:w.s.length===n));
- G={q:shuf(pool).slice(0,10),i:0,hits:0,err:0,hint:0,placed:[],locked:false};
+ G={q:shuf(pool).slice(0,15),i:0,hits:0,err:0,hint:0,placed:[],locked:false};
  round();
 }
 let sp=0;
@@ -242,7 +242,7 @@ function check(){
   if(!G.re&&!G.rh)G.hits++;
   burst();
   speak("Muito bem! "+G.w.s.join(""),.8);
-  nextBtn(()=>{G.i++;G.hint=0;G.i<G.q.length?round():end()},G.i+1>=G.q.length);
+  nextBtn(()=>{G.i++;G.hint=0;avanca(G.i,G.q.length,"card",round,end,hub)},G.i+1>=G.q.length);
  }else{
   G.err++;G.re++;logErro("Português","Juntar sílabas",{2:"Fácil",3:"Médio",4:"Difícil",0:"Misturado"}[G.lvl??0],wdisp(G.w),G.placed.map(p=>p.t).join("-"),G.w.s.join("-"));
   $("slots").classList.add("shake");$("say").textContent="Quase! Vamos tentar de novo.";
@@ -464,7 +464,7 @@ const F=[
 ];
 F.splice(0,F.length,...F.filter(f=>emojiOk(f[0])));
 let H;
-function frase(){H={q:shuf(F).slice(0,10),i:0,hits:0,err:0};fround()}
+function frase(){H={q:shuf(F).slice(0,15),i:0,hits:0,err:0};fround()}
 function fsent(f,blank){return f[1]+" "+(blank||f[2])+(/^[.,!?]/.test(f[3])?"":" ")+f[3]}
 function fround(){
  sp++;try{speechSynthesis.cancel()}catch(e){}
@@ -488,7 +488,7 @@ function fpick(b,o){
   $("ops").querySelectorAll(".tile").forEach(t=>{if(t!==b)t.classList.add("bad")});
   $("say").textContent="Muito bem! 🎉";burst();
   speak("Muito bem! "+fsent(f),.8);
-  nextBtn(()=>{H.i++;H.i<H.q.length?fround():fend()},H.i+1>=H.q.length);
+  nextBtn(()=>{H.i++;avanca(H.i,H.q.length,"card",fround,fend,hub)},H.i+1>=H.q.length);
  }else{
   H.err++;H.re++;logErro("Português","Complete a frase","",fsent(f,"___"),o,f[2]);b.classList.add("bad");$("say").textContent="Quase! Tente outra palavra.";
   $("gap").classList.add("shake");setTimeout(()=>$("gap").classList.remove("shake"),450);
@@ -516,7 +516,7 @@ function cacaMenu(){
  <button class="lv c2" data-l="2">Difícil<small>16 sílabas parecidas, 5 para achar</small></button></div>
  <button class="back" id="bk">← Início</button>`;
  $("bk").onclick=hub;
- app.querySelectorAll(".lv").forEach(b=>b.onclick=()=>{C={l:+b.dataset.l,r:0,err:0,pool:shuf(CVex).slice(0,8)};cround()});
+ app.querySelectorAll(".lv").forEach(b=>b.onclick=()=>{C={l:+b.dataset.l,r:0,err:0,pool:shuf(CVex).slice(0,15)};cround()});
 }
 function cround(){
  sp++;try{speechSynthesis.cancel()}catch(e){}
@@ -549,7 +549,7 @@ function cpick(b,s){
   if(left>0){$("say").textContent=left===1?"Falta só 1!":"Faltam "+left;speak(s,.7);return}
   C.hits=(C.hits||0)+(C.re||C.rh?0:1);C.locked=true;$("say").textContent="Muito bem! Você achou todas! 🎉";burst();
   speak("Muito bem! Você achou todas!",.85);
-  nextBtn(()=>{C.r++;C.r<C.pool.length?cround():cend()},C.r+1>=C.pool.length);
+  nextBtn(()=>{C.r++;avanca(C.r,C.pool.length,"card",cround,cend,hub)},C.r+1>=C.pool.length);
  }else{
   C.err++;C.re++;logErro("Português","Caça-sílabas",["Fácil","Médio","Difícil"][C.l],C.t,s,C.t);b.classList.add("no");setTimeout(()=>b.classList.remove("no"),450);
   $("say").textContent="Essa é "+s.toUpperCase()+". Procure "+C.t.toUpperCase()+"!";speak(s,.7);
@@ -562,7 +562,7 @@ function cend(){
  <p class="mute">Você completou ${C.pool.length} caças.<br>Toques errados: ${C.err}</p>
  <div class="menu"><button class="lv c1" id="again">Jogar de novo</button><button class="lv c3" id="home">Escolher outro nível</button></div>`;
  burst();speak("Parabéns! Você terminou!");
- const lv=C.l;$("again").onclick=()=>{C={l:lv,r:0,err:0,pool:shuf(CVex).slice(0,8)};cround()};$("home").onclick=cacaMenu;
+ const lv=C.l;$("again").onclick=()=>{C={l:lv,r:0,err:0,pool:shuf(CVex).slice(0,15)};cround()};$("home").onclick=cacaMenu;
 }
 /* ===== Jogo 4: caça-palavras ===== */
 const PL=[{test:w=>w.s.length===2,c:3,r:3,sim:0},{test:w=>w.s.length===3,c:4,r:3,sim:.4},{test:w=>w.s.length>=4,c:4,r:4,sim:.6}];
@@ -578,7 +578,7 @@ function pMenu(){
  $("bk").onclick=hub;
  app.querySelectorAll(".lv").forEach(b=>b.onclick=()=>pStart(+b.dataset.l));
 }
-function pStart(l){P={l,r:0,err:0,pool:shuf(W.filter(PL[l].test)).slice(0,10)};pround()}
+function pStart(l){P={l,r:0,err:0,pool:shuf(W.filter(PL[l].test)).slice(0,15)};pround()}
 function pslots(){
  const sl=$("slots");sl.innerHTML="";
  P.w.s.forEach((s,k)=>{const b=document.createElement("div");b.className="slot"+(k<P.pos?" f c3":"");b.textContent=k<P.pos?s:"?";sl.appendChild(b)});
@@ -616,7 +616,7 @@ function ppick(b,s){
   if(P.pos<w.s.length){$("say").textContent="Agora encontre a sílaba "+w.s[P.pos].toUpperCase()+"!";speak(s,.7);return}
   P.hits=(P.hits||0)+(P.re||P.rh?0:1);P.locked=true;$("say").textContent="Muito bem! "+wdisp(w).toUpperCase()+" 🎉";burst();
   speak("Muito bem! "+w.s.join(""),.8);
-  nextBtn(()=>{P.r++;P.r<P.pool.length?pround():pend()},P.r+1>=P.pool.length);
+  nextBtn(()=>{P.r++;avanca(P.r,P.pool.length,"card green",pround,pend,hub)},P.r+1>=P.pool.length);
  }else{
   P.err++;P.re++;logErro("Português","Caça-palavras",["Fácil","Médio","Difícil"][P.l],wdisp(w),s,w.s[P.pos]);b.classList.add("no");setTimeout(()=>b.classList.remove("no"),450);
   $("say").textContent="Essa é "+s.toUpperCase()+". Procure "+w.s[P.pos].toUpperCase()+"!";speak(s,.7);
@@ -671,7 +671,7 @@ function mmenu(k){
  <div class="menu">${J.lv.map((x,i)=>`<button class="lv ${["c3","c1","c2"][i]}" data-l="${i}">${x[0]}<small>${x[1]}</small></button>`).join("")}</div>
  <button class="back" id="bk">← Voltar</button>`;
  $("bk").onclick=mhub;
- app.querySelectorAll(".lv").forEach(b=>b.onclick=()=>{M={k,l:+b.dataset.l,r:0,err:0,n:10};mround()});
+ app.querySelectorAll(".lv").forEach(b=>b.onclick=()=>{M={k,l:+b.dataset.l,r:0,err:0,n:15};mround()});
 }
 function mround(){
  sp++;try{speechSynthesis.cancel()}catch(e){}
@@ -694,7 +694,7 @@ function mpick(b,v){
   $("nums").querySelectorAll(".tile").forEach(t=>{if(t!==b)t.classList.add("bad")});
   $("say").textContent="Muito bem! 🎉";burst();
   speak("Muito bem! "+q.win,.85);
-  nextBtn(()=>{M.r++;M.r<M.n?mround():mend()},M.r+1>=M.n);
+  nextBtn(()=>{M.r++;avanca(M.r,M.n,"card purple",mround,mend,mhub)},M.r+1>=M.n);
  }else{
   M.err++;M.re++;logErro("Matemática","Matemática: "+MJ[M.k].t,["Fácil","Médio","Difícil"][M.l],(q.q+" "+q.vis.replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim(),v,q.ans);b.classList.add("bad");$("say").textContent="Quase! Tente outro número.";speak("Tente de novo");
  }
@@ -706,7 +706,7 @@ function mend(){
  <p class="mute">Você fez ${M.n} perguntas.<br>Tentativas erradas: ${M.err}</p>
  <div class="menu"><button class="lv c1" id="again">Jogar de novo</button><button class="lv c3" id="home">Escolher outro nível</button></div>`;
  burst();speak("Parabéns! Você terminou!");
- const k=M.k,l=M.l;$("again").onclick=()=>{M={k,l,r:0,err:0,n:10};mround()};$("home").onclick=()=>mmenu(k);
+ const k=M.k,l=M.l;$("again").onclick=()=>{M={k,l,r:0,err:0,n:15};mround()};$("home").onclick=()=>mmenu(k);
 }
 const DISP={rodagigante:"roda-gigante",arcoíris:"arco-íris",guardachuva:"guarda-chuva",quebracabeça:"quebra-cabeça",superherói:"super-herói"};
 function wdisp(w){const k=w.s.join("");return DISP[k]||k}
@@ -715,6 +715,18 @@ function addExit(to){
  const b=document.createElement("button");b.className="back";b.textContent="← Início";
  b.onclick=()=>{sp++;try{speechSynthesis.cancel()}catch(e){}[G,H,C,P,M].forEach(o=>{if(o){o.i=-99;o.r=-99}});to()};
  app.appendChild(b);
+}
+function avanca(feitas,total,classe,proxima,fim,sair){
+ if(feitas>=total){fim();return}
+ if(feitas%5){proxima();return}
+ app.className=classe;
+ app.innerHTML=`<div class="big">🌟</div><h1>Muito bem!</h1>
+ <div class="stars">${"⭐".repeat(feitas/5)}${"☆".repeat(total/5-feitas/5)}</div>
+ <p class="mute">Você fez ${feitas} de ${total}.<br>Hora de respirar um pouquinho.</p>
+ <div class="menu"><button class="lv c1" id="continuar">Continuar ▶</button></div>`;
+ burst();speak("Muito bem! Pausa. Toque em continuar.");
+ $("continuar").onclick=proxima;
+ addExit(sair);
 }
 function nextBtn(go,last){
  const w=document.createElement("div");w.className="nxt";
